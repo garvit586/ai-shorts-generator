@@ -1,0 +1,11 @@
+{
+  "name": "Veelora",
+  "short_name": "Veelora",
+  "icons": [
+    { "src": "/brand/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/brand/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "theme_color": "#4F46E5",
+  "background_color": "#08080a",
+  "display": "standalone"
+}

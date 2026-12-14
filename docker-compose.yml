@@ -1,0 +1,89 @@
+# Shared environment overrides for Docker (Linux paths replace Windows paths)
+x-docker-env: &docker-env
+  env_file: ./backend/.env
+  environment:
+    # Use system FFmpeg installed in the container — not the Windows path
+    FFMPEG_PATH: ffmpeg
+    FFPROBE_PATH: ffprobe
+    # DejaVu font installed via apt in the Dockerfile
+    FONT_PATH: /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+    # SQLite DB lives on the shared db_data volume (unless DATABASE_URL is set in backend/.env)
+    DATA_DIR: /data
+    OUTPUTS_DIR: /outputs
+    # Optional YouTube upload credentials — put client_secrets.json in ./secrets/
+    YOUTUBE_CLIENT_SECRETS: /app/secrets/client_secrets.json
+    YOUTUBE_TOKEN_FILE: /app/secrets/youtube_token.json
+
+services:
+
+  api:
+    build: ./backend
+    container_name: aivideo-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - db_data:/data          # SQLite DB persists here
+      - outputs:/outputs       # Generated videos persist here
+      - ./secrets:/app/secrets # Optional YouTube OAuth files
+    <<: *docker-env
+    # --proxy-headers: behind nginx, rate limits see the real client IP, not nginx's
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=*
+    restart: unless-stopped
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  worker:
+    build: ./backend
+    container_name: aivideo-worker
+    volumes:
+      - db_data:/data          # Same DB as API
+      - outputs:/outputs       # Same outputs folder as API
+      - ./secrets:/app/secrets
+    <<: *docker-env
+    command: python -m worker.pool
+    restart: unless-stopped
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    depends_on:
+      api:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Baked at build time. Defaults to localhost; to deploy on a domain, set
+        # NEXT_PUBLIC_API_URL in a .env file next to this compose file
+        # (e.g. NEXT_PUBLIC_API_URL=https://yourdomain.com/api) and rebuild.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    container_name: aivideo-frontend
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+
+  nginx:
+    build: ./nginx
+
+    ports:
+      - "80:80"
+
+    depends_on:
+      - frontend
+      - api
+
+    restart: unless-stopped
+
+volumes:
+  db_data:    # SQLite database
+  outputs:    # Local storage → swap to S3 mount later

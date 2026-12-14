@@ -1,0 +1,128 @@
+import { useState, FormEvent } from 'react'
+import Link from 'next/link'
+import { Video, AlertTriangle, Loader2 } from 'lucide-react'
+import { motion } from 'motion/react'
+import { useAuth } from '@/contexts/AuthContext'
+import { useToast } from '@/contexts/ToastContext'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+
+export default function Login() {
+  const { login } = useAuth()
+  const { showToast } = useToast()
+  const [email, setEmail]       = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError]       = useState('')
+  const [loading, setLoading]   = useState(false)
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      await login(email, password)
+      showToast('Welcome back!', 'success')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Login failed'
+      setError(msg)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="relative min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-4 overflow-hidden">
+
+      {/* Background glow */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[400px] bg-violet-600/8 rounded-full blur-[100px]" />
+      </div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: 'easeOut' }}
+        className="relative z-10 w-full max-w-sm"
+      >
+
+        {/* Logo */}
+        <div className="flex justify-center mb-8">
+          <Link href="/" className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-violet-600 flex items-center justify-center shadow-lg shadow-violet-500/30">
+              <Video className="w-5 h-5 text-white" strokeWidth={2} />
+            </div>
+            <span className="text-lg font-bold text-white">Veelora</span>
+          </Link>
+        </div>
+
+        {/* Card */}
+        <div className="bg-white/[0.03] border border-white/[0.07] rounded-3xl p-8 sm:p-10 backdrop-blur-sm">
+          <div className="text-center mb-8">
+            <h1 className="text-2xl font-bold text-white tracking-tight mb-2">Welcome back</h1>
+            <p className="text-sm text-zinc-500">Log in to your Veelora account</p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="login-email" className="text-xs font-medium text-zinc-400">Email address</Label>
+              <Input
+                id="login-email"
+                type="email"
+                required
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                className="bg-[#232329] border-white/[0.1] text-white rounded-xl px-4 py-3 text-sm focus:ring-violet-500 placeholder:text-zinc-600"
+                placeholder="you@example.com"
+                autoComplete="email"
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="login-password" className="text-xs font-medium text-zinc-400">Password</Label>
+                <Link href="/forgot-password" className="text-xs text-violet-400 hover:text-violet-300 transition-colors">
+                  Forgot password?
+                </Link>
+              </div>
+              <Input
+                id="login-password"
+                type="password"
+                required
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                className="bg-[#232329] border-white/[0.1] text-white rounded-xl px-4 py-3 text-sm focus:ring-violet-500 placeholder:text-zinc-600"
+                placeholder="••••••••"
+                autoComplete="current-password"
+              />
+            </div>
+
+            {error && (
+              <div className="flex items-center gap-2.5 text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                {error}
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-full mt-1 shadow-lg shadow-violet-500/20"
+            >
+              {loading && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+              {loading ? 'Logging in...' : 'Log in'}
+            </Button>
+          </form>
+
+          <p className="text-sm text-center text-zinc-500 mt-6">
+            No account?{' '}
+            <Link href="/signup" className="text-violet-400 font-medium hover:text-violet-300 transition-colors">
+              Sign up free
+            </Link>
+          </p>
+        </div>
+
+      </motion.div>
+    </div>
+  )
+}

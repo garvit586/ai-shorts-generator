@@ -1,0 +1,40 @@
+# ── Web framework ─────────────────────────────────────────────────────────────
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+python-multipart==0.0.9
+
+# ── Database ──────────────────────────────────────────────────────────────────
+sqlalchemy==2.0.35
+alembic==1.13.3
+psycopg2==2.9.9
+
+# ── Auth ──────────────────────────────────────────────────────────────────────
+python-jose[cryptography]==3.3.0
+bcrypt==4.2.1
+
+# ── Rate limiting ─────────────────────────────────────────────────────────────
+slowapi==0.1.9
+
+# ── Config ────────────────────────────────────────────────────────────────────
+python-dotenv==1.0.1
+pydantic[email]==2.9.2
+
+# ── LLM ───────────────────────────────────────────────────────────────────────
+google-generativeai==0.8.3
+
+# ── TTS ───────────────────────────────────────────────────────────────────────
+edge-tts==7.2.8
+
+# ── YouTube upload ────────────────────────────────────────────────────────────
+google-api-python-client==2.149.0
+google-auth-oauthlib==1.2.1
+google-auth-httplib2==0.2.0
+requests==2.32.3
+
+# ── Article extraction ────────────────────────────────────────────────────────
+trafilatura==1.12.0
+
+# ── YouTube Shorts pipeline ───────────────────────────────────────────────────
+# [default] bundles the YouTube JS-challenge solver; it also needs Deno (installed in the Dockerfile)
+yt-dlp[default]
+youtube-transcript-api
